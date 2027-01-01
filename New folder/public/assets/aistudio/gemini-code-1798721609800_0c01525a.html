@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NETORA Store</title>
+  <style>
+    :root {
+      --bg: #f8fafc; --surface: #ffffff; --surface-2: #f1f5f9; --border: #e2e8f0;
+      --border-w: 1px; --font-w: 400; --text: #0f172a; --muted: #64748b;
+      --accent: #0284c7; --accent-hover: #0369a1; --accent-soft: #e0f2fe;
+      --success: #16a34a; --danger: #dc2626; --warn: #d97706;
+      --radius: 14px; --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --shadow-hover: 0 10px 24px rgba(15, 23, 42, 0.1);
+    }
+    body[data-theme="dark"] {
+      --bg: #0b1120; --surface: #111827; --surface-2: #1e293b; --border: #334155;
+      --text: #f1f5f9; --muted: #94a3b8; --accent-soft: rgba(56, 189, 248, 0.16);
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+      --shadow-hover: 0 12px 26px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      font-weight: var(--font-w); background: var(--bg); color: var(--text);
+      min-height: 100vh; display: flex; flex-direction: column;
+    }
+
+    /* Splash + Full-Screen Glowing Moving Starfield + Blended GIF */
+    .splash-screen {
+      position: fixed; inset: 0; z-index: 200;
+      background: radial-gradient(circle at center, #071326 0%, #020617 55%, #000000 100%);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; cursor: pointer;
+    }
+    .splash-screen.hide { display: none; }
+    .splash-stars {
+      position: fixed; inset: -45%; pointer-events: none; z-index: 1;
+      animation: starWarp 18s linear infinite;
+    }
+    @keyframes starWarp {
+      0% { transform: translate3d(18%, -12%, 0); }
+      100% { transform: translate3d(-18%, 12%, 0); }
+    }
+    .star {
+      position: absolute; border-radius: 50%; background: #fff;
+      box-shadow: 0 0 6px #38bdf8, 0 0 12px rgba(255, 255, 255, 0.85);
+      animation: starTwinkle 0.9s ease-in-out infinite alternate;
+    }
+    @keyframes starTwinkle {
+      0% { opacity: 0.45; transform: scale(0.85); }
+      100% { opacity: 1; transform: scale(1.3); }
+    }
+    #splashContent {
+      position: relative; z-index: 2;
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .splash-media {
+      width: min(860px, 94vw);
+      max-height: 76vh;
+      border-radius: 0; border: none;
+      object-fit: contain;
+      background: transparent;
+      transition: filter 0.3s ease;
+    }
+    .splash-media.blended {
+      mix-blend-mode: screen;
+      filter: contrast(1.25) saturate(1.35) brightness(1.06) drop-shadow(0 0 28px rgba(56, 189, 248, 0.28));
+      -webkit-mask-image: radial-gradient(ellipse 84% 80% at center, #000 54%, transparent 98%);
+      mask-image: radial-gradient(ellipse 84% 80% at center, #000 54%, transparent 98%);
+    }
+
+    /* EasyOrders Announcement Bar */
+    .announcement-bar {
+      background: linear-gradient(90deg, #0369a1, var(--accent), #0284c7);
+      color: #ffffff; text-align: center;
+      padding: 8px 14px; font-size: 0.86rem; font-weight: 700;
+    }
+    .announcement-bar.hide { display: none; }
+
+    button, input, select, textarea { font: inherit; color: inherit; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30; height: 64px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 0 16px; background: var(--surface); border-bottom: var(--border-w) solid var(--border);
+      box-shadow: 0 1px 6px rgba(15, 23, 42, 0.04);
+    }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; font-size: 1.08rem; cursor: pointer; }
+    .brand-logo { width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: #fff; display: grid; place-items: center; flex-shrink: 0; font-weight: 900; }
+    .btn { height: 36px; padding: 0 12px; border-radius: 9px; border: var(--border-w) solid var(--border); background: var(--surface); display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; text-decoration: none; transition: 0.15s ease; }
+    .btn:hover { background: var(--surface-2); }
+    .icon-btn { width: 36px; padding: 0; }
+    .stealth-gate { width: 32px; height: 36px; border: 0; background: transparent; opacity: 0; flex-shrink: 0; cursor: default; }
+    .btn-primary { width: 100%; padding: 10px 14px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; transition: 0.15s ease; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.76rem; font-weight: 800; display: grid; place-items: center; }
+
+    .layout { flex: 1; display: grid; grid-template-columns: 250px 1fr; min-height: calc(100vh - 64px); }
+    .layout.collapsed { grid-template-columns: 0 1fr; }
+    .sidebar { position: sticky; top: 64px; height: calc(100vh - 64px); overflow-y: auto; border-inline-end: var(--border-w) solid var(--border); padding: 12px; background: var(--surface); }
+    .layout.collapsed .sidebar { display: none; }
+    .cat-btn { width: 100%; border: 0; background: transparent; padding: 9px 10px; border-radius: 9px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 700; }
+    .cat-btn:hover, .cat-btn.active { background: var(--surface-2); color: var(--accent); }
+    .subs { padding-inline-start: 10px; margin-bottom: 6px; }
+    .sub-btn { width: 100%; border: 0; background: transparent; text-align: start; padding: 6px 10px; border-radius: 8px; color: var(--muted); font-size: 0.88rem; cursor: pointer; }
+    .sub-btn:hover { background: var(--surface-2); color: var(--text); }
+    .sub-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+
+    .main { padding: 18px; max-width: 1280px; width: 100%; margin: 0 auto; }
+
+    /* EasyOrders Hero Banner */
+    .hero-banner {
+      position: relative; overflow: hidden;
+      border-radius: 16px; margin-bottom: 18px;
+      background: linear-gradient(135deg, #0f172a 0%, #0369a1 60%, #0284c7 100%);
+      color: #fff; padding: 24px 26px;
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+      box-shadow: var(--shadow);
+    }
+    .hero-banner.hide { display: none; }
+    .hero-text { max-width: 620px; z-index: 2; }
+    .hero-title { margin: 0 0 8px; font-size: 1.45rem; font-weight: 900; line-height: 1.3; }
+    .hero-sub { margin: 0; font-size: 0.94rem; color: rgba(255, 255, 255, 0.9); line-height: 1.55; }
+    .hero-img-wrap { flex-shrink: 0; max-width: 280px; max-height: 170px; z-index: 2; }
+    .hero-img-wrap img { width: 100%; max-height: 170px; object-fit: contain; border-radius: 12px; }
+
+    /* EasyOrders Horizontal Categories + Smooth Sub-Drawer Underneath */
+    .quick-cats-wrap { margin-bottom: 14px; }
+    .quick-cats {
+      display: flex; align-items: center; gap: 8px;
+      overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin;
+    }
+    .q-pill {
+      flex-shrink: 0; border: var(--border-w) solid var(--border);
+      background: var(--surface); color: var(--text);
+      padding: 7px 14px; border-radius: 999px; font-size: 0.86rem; font-weight: 700;
+      cursor: pointer; transition: 0.15s ease; white-space: nowrap;
+    }
+    .q-pill:hover { border-color: var(--accent); color: var(--accent); }
+    .q-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .sub-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+    .sub-drawer.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      margin-top: 6px;
+    }
+    .sub-drawer-inner {
+      overflow: hidden;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 2px 4px;
+    }
+    .sub-pill {
+      border: var(--border-w) solid var(--border);
+      background: var(--surface-2); color: var(--text);
+      padding: 5px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+      cursor: pointer; transition: 0.15s ease;
+    }
+    .sub-pill:hover { border-color: var(--accent); color: var(--accent); }
+    .sub-pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .search { flex: 1 1 240px; max-width: 360px; padding: 9px 13px; border-radius: 10px; border: var(--border-w) solid var(--border); background: var(--surface); }
+
+    /* Uniform EasyOrders Product Cards Grid */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 14px; align-items: stretch; }
+    .card {
+      background: var(--surface); border: var(--border-w) solid var(--border);
+      border-radius: var(--radius); padding: 12px;
+      display: flex; flex-direction: column; height: 100%;
+      box-shadow: var(--shadow); transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+    .thumb-wrap { position: relative; margin-bottom: 10px; cursor: pointer; }
+    .thumb {
+      height: 175px; width: 100%; border-radius: 10px; background: #ffffff;
+      border: var(--border-w) solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; padding: 8px;
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: contain; }
+    .thumb.zoomable { cursor: zoom-in; }
+    .disc-badge {
+      position: absolute; top: 8px; inset-inline-start: 8px;
+      background: #ef4444; color: #fff; font-size: 0.72rem; font-weight: 800;
+      padding: 3px 8px; border-radius: 999px;
+    }
+    .cond-badge {
+      position: absolute; bottom: 8px; inset-inline-end: 8px;
+      background: rgba(15, 23, 42, 0.82); color: #fff; font-size: 0.7rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px; max-width: 85%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .card-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; min-height: 22px; }
+    .card-title {
+      margin: 0 0 10px; font-size: 0.95rem; font-weight: 800; line-height: 1.4;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden; min-height: 2.8em; cursor: pointer;
+    }
+    .card-title:hover { color: var(--accent); }
+    .card-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 9px; }
+    .price-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-height: 24px; }
+    .price { color: var(--accent); font-weight: 900; font-size: 1.05rem; }
+    .old-price { color: var(--muted); font-size: 0.82rem; text-decoration: line-through; font-weight: 600; }
+    .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .btn-card-add {
+      height: 36px; border-radius: 9px; border: 1.5px solid var(--accent);
+      background: var(--accent-soft); color: var(--accent);
+      font-weight: 800; font-size: 0.8rem; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      transition: 0.15s ease; padding: 0 6px;
+    }
+    .btn-card-add:hover:not(:disabled) { background: var(--accent); color: #fff; }
+    .btn-card-buy {
+      height: 36px; border-radius: 9px; border: 0;
+      background: var(--accent); color: #fff;
+      font-weight: 800; font-size: 0.8rem; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      transition: 0.15s ease; padding: 0 6px;
+    }
+    .btn-card-buy:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-card-add:disabled, .btn-card-buy:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .muted { color: var(--muted); font-size: 0.8rem; }
+    .pill { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #166534; white-space: nowrap; }
+    .pill.out { background: #fee2e2; color: #991b1b; }
+    .pill.warn { background: #fef3c7; color: #92400e; }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 0.88rem; font-weight: 700; z-index: 150;
+      opacity: 0; pointer-events: none; transition: 0.25s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .footer-divider { border: 0; border-top: calc(var(--border-w) + 1px) solid var(--border); margin: 0; }
+    .site-footer { background: var(--surface); padding: 14px 18px; }
+    .footer-inner { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .footer-contacts { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 0.9rem; }
+    .footer-link { color: var(--text); text-decoration: none; font-weight: 600; }
+    .wa-support-btn { background: #16a34a; color: #fff; border-radius: 10px; padding: 9px 14px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+
+    .overlay, .zoom-overlay { display: none; position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.55); align-items: center; justify-content: center; padding: 14px; }
+    .zoom-overlay { z-index: 90; background: rgba(2, 6, 23, 0.92); flex-direction: column; gap: 12px; }
+    .overlay.open, .zoom-overlay.open { display: flex; }
+    .panel { width: min(760px, 100%); max-height: 90vh; overflow-y: auto; background: var(--bg); border: var(--border-w) solid var(--border); border-radius: 14px; padding: 16px; }
+    .field, textarea { width: 100%; padding: 8px 10px; border-radius: 9px; border: var(--border-w) solid var(--border); background: var(--surface); margin-bottom: 8px; }
+    .box { border: var(--border-w) solid var(--border); background: var(--surface); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+    .success-box { border: var(--border-w) solid #86efac; background: #dcfce7; color: #166534; border-radius: 12px; padding: 16px; text-align: center; font-weight: 800; }
+    .stepper { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .step-chip { border: var(--border-w) solid var(--border); background: var(--surface); border-radius: 9px; padding: 8px; font-size: 0.85rem; font-weight: 700; color: var(--muted); text-align: center; }
+    .step-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .step-chip.done { background: #dcfce7; border-color: #86efac; color: #166534; }
+    .pay-card { border: var(--border-w) solid var(--border); background: var(--bg); border-radius: 10px; padding: 10px; margin-bottom: 8px; cursor: pointer; display: block; }
+    .pay-card.active { border-color: var(--accent); background: var(--accent-soft); }
+    .imgs-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
+    .gallery-thumbs { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .gallery-thumbs img { width: 64px; height: 50px; object-fit: contain; background: #fff; padding: 2px; border-radius: 7px; border: var(--border-w) solid var(--border); cursor: pointer; }
+    .gallery-thumbs img.active { border-color: var(--accent); border-width: 2px; }
+    .admin-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .admin-tab { padding: 6px 12px; border-radius: 8px; border: var(--border-w) solid var(--border); background: var(--surface); cursor: pointer; font-weight: 600; font-size: 0.88rem; }
+    .admin-tab.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 800; }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .kpi { border: var(--border-w) solid var(--border); background: var(--surface); border-radius: 9px; padding: 9px; }
+    .opt-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .opt-btn { padding: 10px 8px; border-radius: 10px; border: var(--border-w) solid var(--border); background: var(--bg); cursor: pointer; font-weight: 700; font-size: 0.88rem; }
+    .opt-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .zoom-bar { display: flex; align-items: center; gap: 8px; background: rgba(15, 23, 42, 0.85); padding: 6px 10px; border-radius: 10px; color: #fff; }
+    .zoom-stage { flex: 1; width: 100%; max-width: 1100px; overflow: auto; display: flex; align-items: center; justify-content: center; }
+    .zoom-stage img { max-width: 95%; max-height: 82vh; object-fit: contain; background: #fff; border-radius: 10px; padding: 8px; }
+
+    @media (max-width: 820px) {
+      .layout, .layout.collapsed { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 64px; inset-inline-start: 0; width: 260px; height: calc(100vh - 64px); z-index: 50; }
+      .sidebar.closed { display: none; }
+      .hero-banner { flex-direction: column; align-items: flex-start; padding: 18px; }
+      .hero-img-wrap { max-width: 100%; width: 100%; text-align: center; }
+      .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .thumb { height: 145px; }
+      .card-actions { grid-template-columns: 1fr; }
+      .kpis { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 440px) {
+      .grid { grid-template-columns: 1fr; }
+      .card-actions { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="splash-screen" id="splashScreen" aria-label="NETORA Store Intro">
+    <div class="splash-stars" id="splashStars"></div>
+    <div id="splashContent"></div>
+  </div>
+
+  <div class="announcement-bar" id="announcementBar"></div>
+
+  <header class="topbar">
+    <div class="row">
+      <button class="btn icon-btn" id="menuBtn" type="button">☰</button>
+      <div class="brand" id="brandHome">
+        <span class="brand-logo" aria-hidden="true">N</span>
+        <span id="brandTxt">NETORA Store</span>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn" id="accountBtn" type="button">حسابي</button>
+      <button class="btn" id="langBtn" type="button">EN</button>
+      <button class="btn" id="cartBtn" type="button">
+        <span id="cartTxt">العربة</span>
+        <span class="badge" id="cartBadge">0</span>
+      </button>
+      <button class="btn icon-btn" id="settingsBtn" type="button" title="إعدادات المتجر">⚙</button>
+      <button class="stealth-gate" id="adminBtn" type="button" aria-label="Admin"></button>
+    </div>
+  </header>
+
+  <div class="layout" id="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main">
+      <section class="hero-banner" id="heroBanner"></section>
+      <div class="quick-cats-wrap">
+        <div class="quick-cats" id="quickCats"></div>
+        <div class="sub-drawer" id="subDrawer">
+          <div class="sub-drawer-inner" id="subDrawerInner"></div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <h2 id="title" style="margin:0;font-size:1.15rem;"></h2>
+        <input class="search" id="search" type="search" />
+      </div>
+      <div class="grid" id="grid"></div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <hr class="footer-divider" />
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-contacts">
+        <a class="footer-link" id="telPrimaryLink" href="tel:01285598309">📞 01285598309</a>
+        <a class="footer-link" id="telPayLink" href="tel:01094093454">📞 01094093454</a>
+        <a class="footer-link" id="emailLink" href="mailto:support@netora.store">✉ support@netora.store</a>
+      </div>
+      <a class="wa-support-btn" id="waSupportLink" href="https://wa.me/201285598309" target="_blank" rel="noopener noreferrer">
+        <span id="waSupportText">الدعم الفني واتساب</span>
+      </a>
+    </div>
+  </footer>
+
+  <div class="overlay" id="accountOverlay"><div class="panel" id="accountPanel" style="max-width:480px;"></div></div>
+  <div class="overlay" id="settingsOverlay"><div class="panel" id="settingsPanel" style="max-width:420px;"></div></div>
+  <div class="overlay" id="prodOverlay"><div class="panel" id="prodPanel"></div></div>
+  <div class="overlay" id="cartOverlay"><div class="panel" id="cartPanel"></div></div>
+  <div class="overlay" id="adminOverlay"><div class="panel" id="adminPanel"></div></div>
+  <div class="zoom-overlay" id="zoomOverlay">
+    <div class="zoom-bar">
+      <button class="btn" id="zoomPrev" type="button">‹</button>
+      <span id="zoomCounter" style="min-width:60px;text-align:center;">1 / 1</span>
+      <button class="btn" id="zoomNext" type="button">›</button>
+      <button class="btn" id="zoomOut" type="button">-</button>
+      <button class="btn" id="zoomReset" type="button">100%</button>
+      <button class="btn" id="zoomIn" type="button">+</button>
+      <button class="btn" id="zoomClose" type="button">✕</button>
+    </div>
+    <div class="zoom-stage"><img id="zoomImg" alt="" /></div>
+  </div>
+  <div class="overlay" id="authOverlay">
+    <div class="panel" style="max-width:350px;">
+      <h3 id="authTitle" style="margin-top:0;"></h3>
+      <form id="authForm">
+        <input class="field" id="passInput" type="password" autocomplete="current-password" />
+        <div id="passErr" style="color:#b91c1c;min-height:18px;font-size:0.84rem;margin-bottom:6px;"></div>
+        <div class="row">
+          <button class="btn-primary" id="passOk" type="submit" style="flex:1;"></button>
+          <button class="btn" id="passCancel" type="button"></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+  <script>
+    let PASS = "Mohamed@hashm447";
+    const KEY = "netora_firebase_v10";
+    const DEFAULT_SPLASH_GIF = "Gemini_Generated_Gif_aafea674d61715a1.gif";
+    const DEFAULT_WA = "201285598309", DEFAULT_INSTAPAY = "01094093454", DEFAULT_WALLET = "01094093454", DEFAULT_EMAIL = "support@netora.store";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD8uTnF7e3HXrNd_8rI0Q4q4DypK9oXolU",
+      authDomain: "netorastore.firebaseapp.com",
+      projectId: "netorastore",
+      storageBucket: "netorastore.firebasestorage.app",
+      messagingSenderId: "600197587896",
+      appId: "1:600197587896:web:42dabc83ede0cf2d8ae54d",
+      measurementId: "G-N1E6PC4HQS"
+    };
+
+    let fbAuth = null, fbDb = null, fbReady = false, currentUser = null;
+    try {
+      if (window.firebase && firebaseConfig.apiKey) {
+        const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+        fbAuth = app.auth();
+        fbDb = app.firestore();
+        fbReady = true;
+      }
+    } catch (_) { fbReady = false; }
+
+    const normalizeWaPhone = raw => {
+      const d = String(raw || "").replace(/\D+/g, "");
+      if (!d) return DEFAULT_WA;
+      if (d.startsWith("00")) return d.slice(2);
+      return (d.startsWith("01") && d.length === 11) ? "2" + d : d;
+    };
+
+    const EG_GOVS = [
+      { id: "cairo", ar: "القاهرة", en: "Cairo", areas: [["وسط البلد", "Downtown"], ["مدينة نصر", "Nasr City"], ["المعادي", "Maadi"], ["التجمع الخامس", "5th Settlement"]] },
+      { id: "giza", ar: "الجيزة", en: "Giza", areas: [["الجيزة", "Giza"], ["الدقي", "Dokki"], ["الهرم", "Haram"], ["6 أكتوبر", "6th of October"], ["الشيخ زايد", "Sheikh Zayed"]] },
+      { id: "alex", ar: "الإسكندرية", en: "Alexandria", areas: [["العامرية أول", "Amreya 1"], ["سموحة", "Smouha"], ["سيدي جابر", "Sidi Gaber"], ["المنتزه أول", "Montaza 1"], ["العجمي", "Agami"]] },
+      { id: "other", ar: "محافظات أخرى", en: "Other Governorates", areas: [["المركز الرئيسي", "Main Center"], ["المدينة", "City"]] }
+    ];
+
+    const TXT = {
+      ar: {
+        lang: "EN", all: "كل الأقسام", search: "بحث عن سويتش أو أكسس بوينت...", cart: "العربة", empty: "العربة فارغة.",
+        subtotal: "إجمالي المنتجات", shipping: "الشحن", freeShip: "على المرسل إليه (عند الاستلام)",
+        total: "إجمالي التحصيل", checkout: "تأكيد الطلب", avail: "متوفر", out: "غير متوفر",
+        add: "أضف للعربة", orderNow: "اطلب الآن", addedToast: "تمت إضافة المنتج إلى العربة ✓", maxStockToast: "وصلت للحد الأقصى المتوفر في المخزون",
+        rm: "حذف", noMatch: "لا توجد منتجات مطابقة.", auth: "الدخول", ok: "تأكيد",
+        cancel: "إلغاء", err: "كلمة المرور غير صحيحة", admin: "لوحة تحكم NETORA Pro", lock: "قفل",
+        tProducts: "المنتجات", tOrders: "الطلبات", tTheme: "المظهر والبنر", tStore: "الأقسام والشحن", tBackup: "النسخ والأمان",
+        addProd: "إضافة منتج جديد", editProd: "تعديل منتج", name: "اسم المنتج", price: "السعر", oldPrice: "السعر قبل الخصم (اختياري)",
+        stock: "المخزون", condLabel: "حالة الجهاز / وصف مختصر (مثل: فرز أول - كسر زيرو)",
+        imgN: "صورة", save: "حفظ", update: "تحديث", edit: "تعديل", ordersEmpty: "لا توجد طلبات مسجلة.",
+        confirmSale: "تأكيد البيع", refund: "إلغاء وإرجاع", sold: "مؤكد", pending: "قيد المراجعة", refunded: "مرتجع",
+        storeName: "اسم المتجر", waPhone: "رقم واتساب", currency: "العملة", email: "البريد الإلكتروني",
+        step1: "1. إضافة العنوان", step2: "2. طريقة الدفع", fullName: "الاسم بالكامل", phone: "رقم الموبايل",
+        gov: "المحافظة", area: "المنطقة", address: "العنوان بالتفصيل", nextPay: "متابعة إلى طرق الدفع",
+        backAddr: "تعديل العنوان", addrReq: "أدخل البيانات كاملة.", copy: "نسخ", copied: "تم النسخ",
+        refNote: "رقم المرجع (اختياري)", instapay: "InstaPay", wallet: "محفظة إلكترونية", cod: "الدفع عند الاستلام",
+        instapayInfo: "رقم InstaPay", walletInfo: "رقم المحفظة", codConfirmed: "تم تأكيد الطلب بنجاح",
+        exportJson: "تصدير JSON", importJson: "استيراد JSON", resetDef: "استعادة الافتراضي",
+        totalProds: "المنتجات", totalStock: "القطع", totalOrders: "الطلبات",
+        clickZoom: "اضغط للتكبير", waSupport: "الدعم الفني واتساب",
+        storeSettings: "إعدادات المتجر", mode: "المظهر", light: "وايت", dark: "دارك",
+        uploadGif: "رفع GIF أو صورة", clearGif: "العودة للـ GIF الافتراضي", previewSplash: "معاينة الافتتاحية",
+        discWord: "خصم", savedOk: "تم الحفظ بنجاح ✓",
+        annTitle: "شريط الإعلانات العلوي", showAnn: "تفعيل شريط الإعلانات",
+        heroTitleSec: "البنر الرئيسي (Hero Banner)", showHero: "تفعيل البنر الرئيسي",
+        uploadHeroImg: "رفع صورة البنر", clearHeroImg: "مسح صورة البنر",
+        splashSec: "الشاشة الافتتاحية", showSplash: "تفعيل الشاشة الافتتاحية", blendSplash: "دمج الـ GIF مع خلفية النجوم (إزالة البهتان)",
+        catsSec: "إدارة الأقسام", visibleLbl: "ظاهر", hiddenLbl: "مخفي",
+        addSubPlaceholder: "اسم قسم فرعي جديد", addSubBtn: "إضافة فرعي",
+        shipSec: "إعدادات الشحن", shipModeRecipient: "الشحن على المرسل إليه (بدون إضافة على الفاتورة)", shipModeGov: "مبلغ ثابت حسب كل محافظة",
+        account: "حسابي", loginTab: "تسجيل الدخول", registerTab: "حساب جديد", logout: "تسجيل الخروج",
+        myOrders: "طلباتي", authErr: "بيانات الدخول غير صحيحة أو الحساب غير موجود"
+      },
+      en: {
+        lang: "عربي", all: "All Categories", search: "Search switches or APs...", cart: "Cart", empty: "Cart is empty.",
+        subtotal: "Subtotal", shipping: "Shipping", freeShip: "Recipient pays on delivery",
+        total: "Total Due", checkout: "Confirm Order", avail: "In Stock", out: "Out of Stock",
+        add: "Add to Cart", orderNow: "Order Now", addedToast: "Added to cart ✓", maxStockToast: "Reached available stock limit",
+        rm: "Remove", noMatch: "No matching products.", auth: "Sign In", ok: "Confirm",
+        cancel: "Cancel", err: "Invalid password", admin: "NETORA Pro Admin", lock: "Lock",
+        tProducts: "Products", tOrders: "Orders", tTheme: "Theme & Banner", tStore: "Cats & Shipping", tBackup: "Backup",
+        addProd: "Add Product", editProd: "Edit Product", name: "Product Name", price: "Price", oldPrice: "Old Price (optional)",
+        stock: "Stock", condLabel: "Condition / short tag (e.g. Grade A - Like New)",
+        imgN: "Image", save: "Save", update: "Update", edit: "Edit", ordersEmpty: "No orders.",
+        confirmSale: "Confirm", refund: "Refund", sold: "Confirmed", pending: "Pending", refunded: "Restocked",
+        storeName: "Store name", waPhone: "WhatsApp", currency: "Currency", email: "Email",
+        step1: "1. Address", step2: "2. Payment", fullName: "Full name", phone: "Mobile",
+        gov: "Governorate", area: "Area", address: "Detailed address", nextPay: "Continue",
+        backAddr: "Edit", addrReq: "Complete all address fields.", copy: "Copy", copied: "Copied",
+        refNote: "Reference (optional)", instapay: "InstaPay", wallet: "E-Wallet", cod: "Cash on Delivery",
+        instapayInfo: "InstaPay number", walletInfo: "Wallet number", codConfirmed: "Order confirmed",
+        exportJson: "Export JSON", importJson: "Import JSON", resetDef: "Reset Default",
+        totalProds: "Products", totalStock: "Units", totalOrders: "Orders",
+        clickZoom: "Click to zoom", waSupport: "WhatsApp Support",
+        storeSettings: "Settings", mode: "Theme", light: "Light", dark: "Dark",
+        uploadGif: "Upload GIF/Image", clearGif: "Default GIF", previewSplash: "Preview Splash",
+        discWord: "OFF", savedOk: "Saved successfully ✓",
+        annTitle: "Top Announcement Bar", showAnn: "Enable Announcement Bar",
+        heroTitleSec: "Hero Banner", showHero: "Enable Hero Banner",
+        uploadHeroImg: "Upload Banner Image", clearHeroImg: "Clear Image",
+        splashSec: "Splash Screen", showSplash: "Enable Splash Screen", blendSplash: "Blend GIF with starfield",
+        catsSec: "Categories Manager", visibleLbl: "Visible", hiddenLbl: "Hidden",
+        addSubPlaceholder: "New subcategory name", addSubBtn: "Add Sub",
+        shipSec: "Shipping Settings", shipModeRecipient: "Recipient pays on delivery", shipModeGov: "Fixed rate per governorate",
+        account: "Account", loginTab: "Sign In", registerTab: "Sign Up", logout: "Sign Out",
+        myOrders: "My Orders", authErr: "Invalid email or password"
+      }
+    };
+
+    const DEFAULT_CATS = [
+      { id: "switches", ar: "سويتشات", en: "Switches", visible: true, subs: [["سويتشات عادية", "Normal"], ["سويتشات منجمنت", "Managed"], ["سويتشات PoE", "PoE"]] },
+      { id: "ap", ar: "أكسس بوينت", en: "Access Points", visible: true, subs: [["داخلي", "Indoor"], ["خارجي", "Outdoor"], ["أكسسات مجددة", "Refurbished APs"]] },
+      { id: "cables", ar: "كابلات", en: "Cables", visible: true, subs: [["كابلات كهرباء", "Power Cables"], ["كابلات إيثرنت", "Ethernet Cables"]] },
+      { id: "accessories", ar: "إكسسوارات شبكات", en: "Network Accessories", visible: true, subs: [] }
+    ];
+
+    const DEFAULT_PRODUCTS = [
+      { id: "sw_1", name: "TP-Link TL-SG1008D 8-Port Gigabit Switch", cat: "switches", sub: "سويتشات عادية", price: 890, oldPrice: 1050, stock: 5, condition: "", images: ["","","",""] },
+      { id: "sw_2", name: "TP-Link TL-SG1008P 8-Port PoE+ Switch", cat: "switches", sub: "سويتشات PoE", price: 2850, oldPrice: 3200, stock: 5, condition: "", images: ["","","",""] },
+      { id: "sw_3", name: "TP-Link TL-SG108E 8-Port Smart Managed", cat: "switches", sub: "سويتشات منجمنت", price: 1550, oldPrice: 0, stock: 5, condition: "", images: ["","","",""] },
+      { id: "ap_1", name: "TP-Link EAP225 AC1350 Ceiling Access Point", cat: "ap", sub: "داخلي", price: 3250, oldPrice: 3600, stock: 5, condition: "", images: ["","","",""] },
+      { id: "ap_2", name: "TP-Link CPE510 5GHz Outdoor CPE", cat: "ap", sub: "خارجي", price: 2850, oldPrice: 0, stock: 5, condition: "", images: ["","","",""] },
+      { id: "ref_1", name: "Ubiquiti UniFi AP AC Lite (مجدد)", cat: "ap", sub: "أكسسات مجددة", price: 2150, oldPrice: 2800, stock: 4, condition: "فرز أول - كسر زيرو", images: ["","","",""] },
+      { id: "cb_1", name: "كابل إيثرنت Cat6 نحاس - 305 متر", cat: "cables", sub: "كابلات إيثرنت", price: 4200, oldPrice: 4600, stock: 6, condition: "", images: ["","","",""] },
+      { id: "cb_2", name: "كابل كهرباء 3×1.5 مم - 100 متر", cat: "cables", sub: "كابلات كهرباء", price: 2900, oldPrice: 0, stock: 5, condition: "", images: ["","","",""] }
+    ];
+
+    const defaultState = () => ({
+      lang: "ar", theme: "light", fontWeight: 400, borderWidth: 1,
+      splashMedia: DEFAULT_SPLASH_GIF, splashEnabled: true, splashBlend: true,
+      announcement: {
+        enabled: true,
+        ar: "🔥 شحن لجميع المحافظات — ضمان واستبدال على جميع الأجهزة — الدفع عند الاستلام أو InstaPay",
+        en: "🔥 Fast shipping across Egypt — Warranty on all devices — Cash on Delivery & InstaPay"
+      },
+      hero: {
+        enabled: true,
+        titleAr: "أقوى أجهزة الشبكات والسويتشات بأفضل سعر في مصر",
+        titleEn: "Top Networking Devices & Switches at the Best Prices",
+        subAr: "تشكيلة متكاملة من السويتشات، الأكسس بوينت، والأكسسات المجددة بفرز أول وضمان حقيقي.",
+        subEn: "Complete collection of Switches, Access Points, and Grade-A Refurbished APs with warranty.",
+        image: ""
+      },
+      shipping: { mode: "recipient", rates: { cairo: 70, giza: 70, alex: 50, other: 90 } },
+      store: { name: "NETORA Store", whatsapp: DEFAULT_WA, email: DEFAULT_EMAIL, currencyAr: "ج.م", currencyEn: "EGP", instapay: DEFAULT_INSTAPAY, wallet: DEFAULT_WALLET },
+      cats: structuredClone(DEFAULT_CATS), products: structuredClone(DEFAULT_PRODUCTS),
+      cart: [], orders: [], address: { name: "", phone: "", govId: "alex", area: "العامرية أول", details: "" },
+      payMethod: "cod", payRef: ""
+    });
+
+    let state = defaultState();
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (saved && Array.isArray(saved.products) && Array.isArray(saved.cats)) {
+        const def = defaultState();
+        state = {
+          ...def, ...saved,
+          splashMedia: saved.splashMedia || DEFAULT_SPLASH_GIF,
+          announcement: { ...def.announcement, ...(saved.announcement || {}) },
+          hero: { ...def.hero, ...(saved.hero || {}) },
+          shipping: { ...def.shipping, ...(saved.shipping || {}), rates: { ...def.shipping.rates, ...(saved.shipping?.rates || {}) } },
+          store: { ...def.store, ...(saved.store || {}) },
+          address: { ...def.address, ...(saved.address || {}) }
+        };
+        state.cats = state.cats.map(c => ({ visible: true, ...c }));
+      }
+    } catch (_) {}
+
+    let activeCat = null, drawerCat = null, activeSub = null, query = "", curPid = null, curImgIdx = 0, curQty = 1;
+    let authed = false, adminTab = "products", editingPid = null, sidebarOpen = window.innerWidth > 820;
+    let zoomImgs = [], zoomIdx = 0, zoomScale = 1, checkoutStep = 1, addrErr = "", codDone = false, splashTimer = null, toastTimer = null;
+    let accountTab = "login", accountErr = "", userOrders = [];
+
+    const t = () => TXT[state.lang] || TXT.ar;
+    const curr = () => state.lang === "ar" ? (state.store.currencyAr || "ج.م") : (state.store.currencyEn || "EGP");
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} };
+    const visibleCats = () => state.cats.filter(c => c.visible !== false);
+    const subText = (catId, subAr) => (state.cats.find(x => x.id === catId) || state.cats[0])?.subs.find(x => x[0] === subAr)?.[state.lang === "ar" ? 0 : 1] || subAr;
+    const payLabel = m => m === "wallet" ? t().wallet : m === "cod" ? t().cod : t().instapay;
+    const getGov = id => EG_GOVS.find(g => g.id === id) || EG_GOVS[2];
+    const hasAddress = a => Boolean(a?.name?.trim() && a?.phone?.trim() && a?.details?.trim());
+    const getShippingFee = govId => state.shipping.mode === "gov" ? Number(state.shipping.rates?.[govId] || 0) : 0;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.classList.add("show");
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    const readFileAsDataUrl = file => new Promise(res => {
+      const r = new FileReader(); r.onload = () => res(String(r.result || "")); r.onerror = () => res(""); r.readAsDataURL(file);
+    });
+
+    function buildStars() {
+      const box = document.getElementById("splashStars");
+      if (box.childElementCount) return;
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < 1600; i++) {
+        const s = document.createElement("span"); s.className = "star";
+        const isSmall = i % 3 !== 0;
+        const sz = isSmall ? (Math.random() * 1.2 + 0.5).toFixed(1) : (Math.random() * 2.5 + 1.4).toFixed(1);
+        s.style.cssText = `width:${sz}px;height:${sz}px;left:${(Math.random()*100).toFixed(2)}%;top:${(Math.random()*100).toFixed(2)}%;animation-delay:${(Math.random()*1.4).toFixed(2)}s`;
+        frag.appendChild(s);
+      }
+      box.appendChild(frag);
+    }
+
+    function renderSplash() {
+      buildStars();
+      const box = document.getElementById("splashContent");
+      const src = state.splashMedia || DEFAULT_SPLASH_GIF;
+      const blendClass = state.splashBlend !== false ? "blended" : "";
+      box.innerHTML = `<img class="splash-media ${blendClass}" src="${src}" alt="NETORA Store">`;
+    }
+    const hideSplash = () => { clearTimeout(splashTimer); document.getElementById("splashScreen").classList.add("hide"); };
+    function showSplash(ms = 4200, force = false) {
+      if (!force && state.splashEnabled === false) { hideSplash(); return; }
+      renderSplash(); document.getElementById("splashScreen").classList.remove("hide");
+      clearTimeout(splashTimer); splashTimer = setTimeout(hideSplash, ms);
+    }
+
+    function applyTheme() {
+      document.body.setAttribute("data-theme", state.theme === "dark" ? "dark" : "light");
+      document.documentElement.style.setProperty("--font-w", String(state.fontWeight || 400));
+      document.documentElement.style.setProperty("--border-w", `${Number(state.borderWidth ?? 1)}px`);
+    }
+
+    async function syncFirestoreStore() {
+      if (!fbReady || !fbDb) return;
+      try {
+        await fbDb.collection("store").doc("main").set({
+          cats: state.cats, products: state.products, announcement: state.announcement,
+          hero: state.hero, shipping: state.shipping, store: state.store
+        }, { merge: true });
+      } catch (_) {}
+    }
+
+    async function loadFirestoreStore() {
+      if (!fbReady || !fbDb) return;
+      try {
+        const doc = await fbDb.collection("store").doc("main").get();
+        if (doc.exists) {
+          const d = doc.data();
+          if (Array.isArray(d.products)) state.products = d.products;
+          if (Array.isArray(d.cats)) state.cats = d.cats;
+          if (d.announcement) state.announcement = { ...state.announcement, ...d.announcement };
+          if (d.hero) state.hero = { ...state.hero, ...d.hero };
+          if (d.shipping) state.shipping = { ...state.shipping, ...d.shipping };
+          if (d.store) state.store = { ...state.store, ...d.store };
+          save(); renderAll();
+        }
+      } catch (_) {}
+    }
+
+    async function loadUserOrders(uid) {
+      if (!fbReady || !fbDb || !uid) { userOrders = []; return; }
+      try {
+        const snap = await fbDb.collection("orders").where("userId", "==", uid).limit(25).get();
+        userOrders = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      } catch (_) { userOrders = []; }
+    }
+
+    function addToCartQuick(pid, openCheckout = false) {
+      const p = state.products.find(x => x.id === pid);
+      if (!p || Number(p.stock || 0) <= 0) return;
+      const st = Number(p.stock || 0);
+      const ex = state.cart.find(i => i.pid === p.id);
+      if (ex) {
+        if (ex.qty >= st) {
+          if (openCheckout) { checkoutStep = 1; addrErr = ""; codDone = false; openCart(); return; }
+          showToast(t().maxStockToast); return;
+        }
+        ex.qty = Math.min(st, ex.qty + 1);
+      } else state.cart.push({ pid: p.id, qty: 1 });
+      save(); renderAll();
+      if (openCheckout) { checkoutStep = 1; addrErr = ""; codDone = false; openCart(); }
+      else showToast(t().addedToast);
+    }
+
+    function openZoom(imgs, startIdx = 0) {
+      zoomImgs = (imgs || []).filter(Boolean); if (!zoomImgs.length) return;
+      zoomIdx = startIdx; zoomScale = 1;
+      const render = () => {
+        const img = document.getElementById("zoomImg");
+        img.src = zoomImgs[zoomIdx]; img.style.transform = `scale(${zoomScale})`;
+        document.getElementById("zoomCounter").textContent = `${zoomIdx + 1} / ${zoomImgs.length}`;
+      };
+      render(); document.getElementById("zoomOverlay").classList.add("open");
+      document.getElementById("zoomIn").onclick = () => { zoomScale = Math.min(4, +(zoomScale + 0.35).toFixed(2)); render(); };
+      document.getElementById("zoomOut").onclick = () => { zoomScale = Math.max(0.75, +(zoomScale - 0.35).toFixed(2)); render(); };
+      document.getElementById("zoomReset").onclick = () => { zoomScale = 1; render(); };
+      document.getElementById("zoomPrev").onclick = () => { zoomIdx = (zoomIdx - 1 + zoomImgs.length) % zoomImgs.length; zoomScale = 1; render(); };
+      document.getElementById("zoomNext").onclick = () => { zoomIdx = (zoomIdx + 1) % zoomImgs.length; zoomScale = 1; render(); };
+    }
+
+    function syncSidebar() {
+      const sb = document.getElementById("sidebar"), layout = document.getElementById("layout");
+      if (window.innerWidth <= 820) { layout.classList.remove("collapsed"); sb.classList.toggle("closed", !sidebarOpen); }
+      else { sb.classList.remove("closed"); layout.classList.toggle("collapsed", !sidebarOpen); }
+    }
+
+    function renderSubDrawer() {
+      const drawer = document.getElementById("subDrawer"), inner = document.getElementById("subDrawerInner");
+      const cat = visibleCats().find(c => c.id === drawerCat);
+      if (!cat || !cat.subs || !cat.subs.length) { drawer.classList.remove("open"); inner.innerHTML = ""; return; }
+      const isAr = state.lang === "ar";
+      inner.innerHTML = cat.subs.map(s => `<button class="sub-pill ${activeCat === cat.id && activeSub === s[0] ? "active" : ""}" data-sub="${s[0]}" type="button">${s[isAr ? 0 : 1]}</button>`).join("");
+      drawer.classList.add("open");
+      inner.querySelectorAll("[data-sub]").forEach(btn => { btn.onclick = () => { activeCat = cat.id; activeSub = activeSub === btn.dataset.sub ? null : btn.dataset.sub; renderAll(); }; });
+    }
+
+    function renderAll() {
+      applyTheme();
+      const isAr = state.lang === "ar";
+      document.documentElement.lang = state.lang; document.documentElement.dir = isAr ? "rtl" : "ltr";
+      document.getElementById("brandTxt").textContent = state.store.name;
+      document.getElementById("accountBtn").textContent = currentUser ? (currentUser.email?.split("@")[0] || t().account) : t().account;
+      document.getElementById("langBtn").textContent = t().lang;
+      document.getElementById("cartTxt").textContent = t().cart;
+      document.getElementById("search").placeholder = t().search;
+      document.getElementById("cartBadge").textContent = state.cart.reduce((s, i) => s + Number(i.qty || 0), 0);
+
+      const annBar = document.getElementById("announcementBar");
+      const annText = isAr ? state.announcement.ar : state.announcement.en;
+      if (state.announcement.enabled && annText?.trim()) { annBar.textContent = annText; annBar.classList.remove("hide"); }
+      else annBar.classList.add("hide");
+
+      const heroEl = document.getElementById("heroBanner");
+      if (state.hero.enabled) {
+        heroEl.classList.remove("hide");
+        heroEl.innerHTML = `<div class="hero-text"><h1 class="hero-title">${(isAr ? state.hero.titleAr : state.hero.titleEn) || state.store.name}</h1>${(isAr ? state.hero.subAr : state.hero.subEn) ? `<p class="hero-sub">${isAr ? state.hero.subAr : state.hero.subEn}</p>` : ""}</div>${state.hero.image ? `<div class="hero-img-wrap"><img src="${state.hero.image}" alt="Banner"></div>` : ""}`;
+      } else heroEl.classList.add("hide");
+
+      const vCats = visibleCats();
+      if (activeCat && !vCats.some(c => c.id === activeCat)) { activeCat = null; activeSub = null; drawerCat = null; }
+      const cObj = vCats.find(c => c.id === activeCat);
+      document.getElementById("title").textContent = !cObj ? t().all : (activeSub ? `${cObj[state.lang]} — ${subText(activeCat, activeSub)}` : cObj[state.lang]);
+
+      const qc = document.getElementById("quickCats");
+      qc.innerHTML = `<button class="q-pill ${!activeCat && !drawerCat ? "active" : ""}" data-qcat="" type="button">${t().all}</button>` +
+        vCats.map(c => `<button class="q-pill ${drawerCat === c.id || activeCat === c.id ? "active" : ""}" data-qcat="${c.id}" type="button">${c[state.lang]}</button>`).join("");
+      qc.querySelectorAll("[data-qcat]").forEach(b => {
+        b.onclick = () => {
+          const cid = b.dataset.qcat || null;
+          if (!cid) { activeCat = null; activeSub = null; drawerCat = null; renderAll(); return; }
+          activeCat = cid; drawerCat = drawerCat === cid ? null : cid; activeSub = null; renderAll();
+        };
+      });
+      renderSubDrawer();
+
+      const sb = document.getElementById("sidebar");
+      sb.innerHTML = `<button class="cat-btn ${!activeCat ? "active" : ""}" id="allBtn" type="button">${t().all}</button>` +
+        vCats.map(c => `<div><button class="cat-btn ${activeCat === c.id ? "active" : ""}" type="button" data-cat="${c.id}"><span>${c[state.lang]}</span><span>›</span></button><div class="subs">${c.subs.map(s => `<button class="sub-btn ${activeCat === c.id && activeSub === s[0] ? "active" : ""}" type="button" data-cat="${c.id}" data-sub="${s[0]}">${s[isAr ? 0 : 1]}</button>`).join("")}</div></div>`).join("");
+      sb.querySelector("#allBtn").onclick = () => { activeCat = activeSub = drawerCat = null; renderAll(); };
+      sb.querySelectorAll("[data-cat]").forEach(b => b.onclick = () => {
+        activeCat = b.dataset.cat; drawerCat = b.dataset.cat; activeSub = b.dataset.sub || null; renderAll();
+        if (b.dataset.sub && window.innerWidth <= 820) { sidebarOpen = false; syncSidebar(); }
+      });
+
+      const q = query.trim().toLowerCase(), visibleCatIds = new Set(vCats.map(c => c.id));
+      const list = state.products.filter(p => visibleCatIds.has(p.cat) && (!activeCat || p.cat === activeCat) && (!activeSub || p.sub === activeSub) && (!q || p.name.toLowerCase().includes(q) || (p.condition || "").toLowerCase().includes(q)));
+
+      document.getElementById("grid").innerHTML = list.length ? list.map(p => {
+        const img = (p.images || []).find(Boolean) || "", price = Number(p.price || 0), oldPrice = Number(p.oldPrice || 0);
+        const hasDisc = oldPrice > price && price > 0, discPct = hasDisc ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0, inStock = Number(p.stock || 0) > 0;
+        return `<div class="card" data-pid="${p.id}"><div class="thumb-wrap" data-open="${p.id}"><div class="thumb">${img ? `<img src="${img}" alt="${p.name}">` : `<span class="muted">${subText(p.cat, p.sub)}</span>`}</div>${hasDisc ? `<span class="disc-badge">${t().discWord} ${discPct}%</span>` : ""}${p.condition ? `<span class="cond-badge">${p.condition}</span>` : ""}</div><div class="card-meta"><span class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${subText(p.cat, p.sub)}</span><span class="pill ${inStock ? "" : "out"}">${inStock ? `${t().avail}: ${p.stock}` : t().out}</span></div><h3 class="card-title" data-open="${p.id}" title="${p.name}">${p.name}</h3><div class="card-bottom"><div class="price-row"><span class="price">${price.toLocaleString()} ${curr()}</span>${hasDisc ? `<span class="old-price">${oldPrice.toLocaleString()} ${curr()}</span>` : ""}</div><div class="card-actions"><button class="btn-card-add" type="button" data-qadd="${p.id}" ${inStock ? "" : "disabled"}>🛒 ${t().add}</button><button class="btn-card-buy" type="button" data-qbuy="${p.id}" ${inStock ? "" : "disabled"}>⚡ ${t().orderNow}</button></div></div></div>`;
+      }).join("") : `<div class="muted">${t().noMatch}</div>`;
+
+      document.querySelectorAll("[data-open]").forEach(el => el.onclick = () => openProd(el.dataset.open));
+      document.querySelectorAll("[data-qadd]").forEach(btn => btn.onclick = e => { e.stopPropagation(); addToCartQuick(btn.dataset.qadd, false); });
+      document.querySelectorAll("[data-qbuy]").forEach(btn => btn.onclick = e => { e.stopPropagation(); addToCartQuick(btn.dataset.qbuy, true); });
+
+      const wa = normalizeWaPhone(state.store.whatsapp);
+      document.getElementById("telPrimaryLink").href = `tel:${wa}`; document.getElementById("telPrimaryLink").textContent = `📞 ${state.store.whatsapp}`;
+      document.getElementById("telPayLink").href = `tel:${state.store.wallet}`; document.getElementById("telPayLink").textContent = `📞 ${state.store.wallet}`;
+      document.getElementById("emailLink").href = `mailto:${state.store.email}`; document.getElementById("emailLink").textContent = `✉ ${state.store.email}`;
+      document.getElementById("waSupportLink").href = `https://wa.me/${wa}`; document.getElementById("waSupportText").textContent = t().waSupport;
+      syncSidebar();
+    }
+
+    function openAccount() {
+      const panel = document.getElementById("accountPanel");
+      if (currentUser) {
+        panel.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px;"><h3 style="margin:0;">${t().account}</h3><button class="btn" id="closeAcc" type="button">✕</button></div><div class="box"><strong>${currentUser.email}</strong></div><h4 style="margin:10px 0 6px;">${t().myOrders}</h4>${userOrders.length ? userOrders.map(o => `<div class="box"><div class="row" style="justify-content:space-between;"><strong>${o.orderCode || o.id}</strong><span class="pill warn">${t()[o.status] || o.status}</span></div><div class="muted">${o.at || ""} — ${Number(o.total || 0).toLocaleString()} ${curr()}</div></div>`).join("") : `<div class="muted">${t().ordersEmpty}</div>`}<button class="btn" id="logoutBtn" type="button" style="width:100%;margin-top:10px;">${t().logout}</button>`;
+        panel.querySelector("#closeAcc").onclick = () => document.getElementById("accountOverlay").classList.remove("open");
+        panel.querySelector("#logoutBtn").onclick = async () => { await fbAuth?.signOut(); currentUser = null; userOrders = []; renderAll(); openAccount(); };
+      } else {
+        panel.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px;"><h3 style="margin:0;">${t().account}</h3><button class="btn" id="closeAcc" type="button">✕</button></div><div class="admin-tabs"><button class="admin-tab ${accountTab==="login"?"active":""}" id="tabLogin" type="button">${t().loginTab}</button><button class="admin-tab ${accountTab==="reg"?"active":""}" id="tabReg" type="button">${t().registerTab}</button></div><form id="accForm">${accountTab === "reg" ? `<input class="field" id="accName" placeholder="${t().fullName}" required>` : ""}<input class="field" id="accEmail" type="email" placeholder="${t().email}" required><input class="field" id="accPass" type="password" placeholder="كلمة المرور" required>${accountErr ? `<div style="color:#b91c1c;margin-bottom:8px;font-size:0.85rem;">${accountErr}</div>` : ""}<button class="btn-primary" type="submit">${accountTab === "login" ? t().loginTab : t().registerTab}</button></form>`;
+        panel.querySelector("#closeAcc").onclick = () => document.getElementById("accountOverlay").classList.remove("open");
+        panel.querySelector("#tabLogin").onclick = () => { accountTab = "login"; accountErr = ""; openAccount(); };
+        panel.querySelector("#tabReg").onclick = () => { accountTab = "reg"; accountErr = ""; openAccount(); };
+        panel.querySelector("#accForm").onsubmit = async e => {
+          e.preventDefault(); accountErr = "";
+          if (!fbReady || !fbAuth) { accountErr = "Firebase غير متاح حالياً"; return openAccount(); }
+          const email = panel.querySelector("#accEmail").value.trim(), pass = panel.querySelector("#accPass").value;
+          try {
+            if (accountTab === "login") currentUser = (await fbAuth.signInWithEmailAndPassword(email, pass)).user;
+            else {
+              const name = panel.querySelector("#accName")?.value.trim() || "";
+              currentUser = (await fbAuth.createUserWithEmailAndPassword(email, pass)).user;
+              await fbDb?.collection("users").doc(currentUser.uid).set({ name, email, createdAt: new Date().toISOString() }, { merge: true });
+            }
+            await loadUserOrders(currentUser.uid); renderAll(); document.getElementById("accountOverlay").classList.remove("open"); showToast(t().savedOk);
+          } catch (_) { accountErr = t().authErr; openAccount(); }
+        };
+      }
+      document.getElementById("accountOverlay").classList.add("open");
+    }
+
+    function openProd(pid) {
+      const p = state.products.find(x => x.id === pid); if (!p) return;
+      curPid = pid; curImgIdx = Math.max(0, (p.images || []).findIndex(Boolean)); curQty = 1;
+      const render = () => {
+        const st = Number(p.stock || 0), imgs = (p.images || []).filter(Boolean), mainImg = imgs[curImgIdx] || imgs[0] || "";
+        const price = Number(p.price || 0), oldPrice = Number(p.oldPrice || 0), hasDisc = oldPrice > price && price > 0;
+        const panel = document.getElementById("prodPanel");
+        panel.innerHTML = `<div class="row" style="justify-content:space-between;"><h3 style="margin:0;">${p.name}</h3><button class="btn" id="closeP" type="button">✕</button></div><div class="row" style="margin-top:6px;"><span class="muted">${subText(p.cat, p.sub)}</span>${p.condition ? `<span class="pill warn">${p.condition}</span>` : ""}<span class="price">${price.toLocaleString()} ${curr()}</span>${hasDisc ? `<span class="old-price">${oldPrice.toLocaleString()} ${curr()}</span>` : ""}</div><div class="thumb ${mainImg ? "zoomable" : ""}" id="prodMainThumb" style="margin:10px 0;height:240px;">${mainImg ? `<img src="${mainImg}" alt="${p.name}">` : `<span class="muted">${t().clickZoom}</span>`}</div>${imgs.length > 1 ? `<div class="gallery-thumbs">${imgs.map((src, i) => `<img src="${src}" class="${i === curImgIdx ? "active" : ""}" data-gi="${i}">`).join("")}</div>` : ""}<div class="row" style="margin:12px 0;"><button class="btn" id="qMinus" type="button">-</button><input class="search" id="qVal" type="number" min="1" max="${Math.max(1,st)}" value="${curQty}" style="width:72px;text-align:center;"><button class="btn" id="qPlus" type="button">+</button></div><div class="opt-grid-2"><button class="btn-card-add" id="addCartOnly" type="button" style="height:42px;font-size:0.9rem;" ${st<=0?"disabled":""}>🛒 ${st<=0?t().out:t().add}</button><button class="btn-primary" id="addCartBuy" type="button" style="height:42px;" ${st<=0?"disabled":""}>⚡ ${st<=0?t().out:t().orderNow}</button></div>`;
+        panel.querySelector("#closeP").onclick = () => document.getElementById("prodOverlay").classList.remove("open");
+        if (mainImg) panel.querySelector("#prodMainThumb").onclick = () => openZoom(imgs, curImgIdx);
+        panel.querySelectorAll("[data-gi]").forEach(img => img.onclick = () => { curImgIdx = Number(img.dataset.gi); render(); });
+        panel.querySelector("#qMinus").onclick = () => { curQty = Math.max(1, curQty - 1); render(); };
+        panel.querySelector("#qPlus").onclick = () => { curQty = Math.min(st, curQty + 1); render(); };
+        panel.querySelector("#qVal").onchange = e => { curQty = Math.max(1, Math.min(st, Number(e.target.value) || 1)); render(); };
+        const doAdd = openCheckout => {
+          const ex = state.cart.find(i => i.pid === p.id);
+          if (ex) ex.qty = Math.min(st, ex.qty + curQty); else state.cart.push({ pid: p.id, qty: curQty });
+          save(); document.getElementById("prodOverlay").classList.remove("open"); renderAll();
+          if (openCheckout) { checkoutStep = 1; addrErr = ""; codDone = false; openCart(); } else showToast(t().addedToast);
+        };
+        panel.querySelector("#addCartOnly").onclick = () => doAdd(false);
+        panel.querySelector("#addCartBuy").onclick = () => doAdd(true);
+      };
+      render(); document.getElementById("prodOverlay").classList.add("open");
+    }
+
+    function openCart() {
+      const panel = document.getElementById("cartPanel");
+      if (codDone) {
+        panel.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px;"><h3 style="margin:0;">${t().cart}</h3><button class="btn" id="closeC" type="button">✕</button></div><div class="success-box">${t().codConfirmed}</div>`;
+        panel.querySelector("#closeC").onclick = () => { codDone = false; document.getElementById("cartOverlay").classList.remove("open"); };
+        return document.getElementById("cartOverlay").classList.add("open");
+      }
+      let subtotal = 0;
+      const itemsHtml = state.cart.map((i, idx) => {
+        const p = state.products.find(x => x.id === i.pid); if (!p) return "";
+        const line = Number(p.price) * Number(i.qty); subtotal += line;
+        return `<div class="box"><div class="row" style="justify-content:space-between;"><strong>${p.name}</strong><button class="btn" type="button" data-rm="${idx}">${t().rm}</button></div><div class="muted">× ${i.qty} — ${line.toLocaleString()} ${curr()}</div></div>`;
+      }).join("");
+      const addr = state.address, gov = getGov(addr.govId), pm = state.payMethod;
+      const shipFee = state.cart.length ? getShippingFee(gov.id) : 0, totalDue = subtotal + shipFee;
+      const payAccount = pm === "wallet" ? state.store.wallet : state.store.instapay;
+      const stepHtml = !state.cart.length ? "" : checkoutStep === 1
+        ? `<div class="box"><input class="field" id="aName" placeholder="${t().fullName}" value="${addr.name}"><input class="field" id="aPhone" placeholder="${t().phone}" value="${addr.phone}"><div class="row"><select class="field" id="aGov" style="flex:1;">${EG_GOVS.map(g=>`<option value="${g.id}" ${g.id===gov.id?"selected":""}>${g[state.lang]}</option>`).join("")}</select><select class="field" id="aArea" style="flex:1;">${gov.areas.map(a=>`<option value="${a[0]}" ${a[0]===addr.area?"selected":""}>${a[state.lang==="ar"?0:1]}</option>`).join("")}</select></div><textarea class="field" id="aDetails" rows="2" placeholder="${t().address}">${addr.details}</textarea>${addrErr?`<div style="color:#b91c1c;margin-bottom:6px;">${addrErr}</div>`:""}<button class="btn-primary" id="toPayBtn" type="button">${t().nextPay}</button></div>`
+        : `<div class="box"><div class="row" style="justify-content:space-between;"><strong>${addr.name} (${addr.phone})</strong><button class="btn" id="backAddrBtn" type="button">${t().backAddr}</button></div><div class="muted">${gov[state.lang]} - ${addr.area} - ${addr.details}</div></div><div class="box">${["cod","instapay","wallet"].map(m=>`<label class="pay-card ${pm===m?"active":""}"><input type="radio" name="pmRadio" value="${m}" ${pm===m?"checked":""}> <strong>${payLabel(m)}</strong></label>`).join("")}${pm==="cod"?"":`<div class="box" style="background:var(--bg);">${payAccount} <button class="btn" id="copyAccBtn" type="button">${t().copy}</button></div><input class="field" id="payRefInp" placeholder="${t().refNote}" value="${state.payRef}">`}</div><button class="btn-primary" id="waBtn" type="button">${t().checkout}</button>`;
+
+      panel.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px;"><h3 style="margin:0;">${t().cart}</h3><button class="btn" id="closeC" type="button">✕</button></div>${itemsHtml || `<p class="muted">${t().empty}</p>`}${state.cart.length?`<div class="stepper"><div class="step-chip ${checkoutStep===1?"active":"done"}">${t().step1}</div><div class="step-chip ${checkoutStep===2?"active":""}">${t().step2}</div></div>`:""}${stepHtml}<div class="box"><div class="row" style="justify-content:space-between;"><span>${t().subtotal}</span><strong>${subtotal.toLocaleString()} ${curr()}</strong></div><div class="row" style="justify-content:space-between;margin-top:4px;"><span>${t().shipping}</span><strong>${state.shipping.mode === "gov" ? `${shipFee.toLocaleString()} ${curr()}` : t().freeShip}</strong></div><hr style="border:0;border-top:1px solid var(--border);margin:6px 0;"><div class="row" style="justify-content:space-between;"><strong>${t().total}</strong><strong class="price">${totalDue.toLocaleString()} ${curr()}</strong></div></div>`;
+      panel.querySelector("#closeC").onclick = () => document.getElementById("cartOverlay").classList.remove("open");
+      panel.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { state.cart.splice(Number(b.dataset.rm), 1); save(); renderAll(); openCart(); });
+      panel.querySelector("#aGov")?.addEventListener("change", e => { addr.govId = e.target.value; addr.area = getGov(addr.govId).areas[0][0]; save(); openCart(); });
+      panel.querySelector("#toPayBtn")?.addEventListener("click", () => {
+        state.address = { name: panel.querySelector("#aName").value.trim(), phone: panel.querySelector("#aPhone").value.trim(), govId: panel.querySelector("#aGov").value, area: panel.querySelector("#aArea").value, details: panel.querySelector("#aDetails").value.trim() };
+        save(); if (!hasAddress(state.address)) { addrErr = t().addrReq; return openCart(); }
+        addrErr = ""; checkoutStep = 2; openCart();
+      });
+      panel.querySelector("#backAddrBtn")?.addEventListener("click", () => { checkoutStep = 1; openCart(); });
+      panel.querySelectorAll('input[name="pmRadio"]').forEach(r => r.onchange = () => { state.payMethod = r.value; save(); openCart(); });
+      panel.querySelector("#copyAccBtn")?.addEventListener("click", () => { navigator.clipboard?.writeText(payAccount); showToast(t().copied); });
+      panel.querySelector("#payRefInp")?.addEventListener("input", e => { state.payRef = e.target.value; save(); });
+      panel.querySelector("#waBtn")?.addEventListener("click", async () => {
+        const orderItems = state.cart.map(i => { const p = state.products.find(x => x.id === i.pid); if (!p) return null; const q = Math.min(p.stock, i.qty); p.stock = Math.max(0, p.stock - q); return { pid: p.id, name: p.name, qty: q, price: p.price }; }).filter(Boolean);
+        const orderObj = { orderCode: "ORD-" + Date.now().toString().slice(-6), userId: currentUser ? currentUser.uid : null, userEmail: currentUser ? currentUser.email : null, status: "pending", payment: pm, payRef: state.payRef, shippingMode: state.shipping.mode, shippingFee: shipFee, address: { ...state.address }, items: orderItems, subtotal, total: totalDue, at: new Date().toLocaleString() };
+        state.orders.unshift(orderObj); state.cart = []; state.payRef = ""; checkoutStep = 1; save(); renderAll();
+        if (fbReady && fbDb) { try { await fbDb.collection("orders").add(orderObj); await syncFirestoreStore(); } catch (_) {} if (currentUser) await loadUserOrders(currentUser.uid); }
+        if (pm === "cod") { codDone = true; return openCart(); }
+        document.getElementById("cartOverlay").classList.remove("open");
+        const shipLine = state.shipping.mode === "gov" ? `${t().shipping}: ${shipFee} ${curr()}` : `${t().shipping}: ${t().freeShip}`;
+        const msg = `${state.store.name}\n${state.address.name} (${state.address.phone})\n${orderItems.map(i=>`• ${i.name} ×${i.qty}`).join("\n")}\n${shipLine}\n${payLabel(pm)}: ${payAccount}\nTotal: ${totalDue} ${curr()}`;
+        window.open(`https://wa.me/${normalizeWaPhone(state.store.whatsapp)}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+      });
+      document.getElementById("cartOverlay").classList.add("open");
+    }
+
+    function openAdmin() {
+      const panel = document.getElementById("adminPanel"), totalUnits = state.products.reduce((s, p) => s + Number(p.stock || 0), 0);
+      const tabs = [["products", t().tProducts], ["orders", t().tOrders], ["theme", t().tTheme], ["store", t().tStore], ["backup", t().tBackup]];
+      panel.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px;"><h3 style="margin:0;">${t().admin}</h3><div class="row"><button class="btn" id="lockA" type="button">${t().lock}</button><button class="btn" id="closeA" type="button">✕</button></div></div><div class="kpis"><div class="kpi"><div class="muted">${t().totalProds}</div><strong>${state.products.length}</strong></div><div class="kpi"><div class="muted">${t().totalStock}</div><strong>${totalUnits}</strong></div><div class="kpi"><div class="muted">${t().totalOrders}</div><strong>${state.orders.length}</strong></div></div><div class="admin-tabs">${tabs.map(([k, lbl])=>`<button class="admin-tab ${adminTab===k?"active":""}" data-at="${k}" type="button">${lbl}</button>`).join("")}</div><div id="adminBody"></div>`;
+      panel.querySelector("#closeA").onclick = () => document.getElementById("adminOverlay").classList.remove("open");
+      panel.querySelector("#lockA").onclick = () => { authed = false; editingPid = null; document.getElementById("adminOverlay").classList.remove("open"); };
+      panel.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { adminTab = b.dataset.at; openAdmin(); });
+      const body = panel.querySelector("#adminBody");
+
+      if (adminTab === "products") {
+        const ed = editingPid ? state.products.find(x => x.id === editingPid) : null, draftImgs = ed ? [...(ed.images || ["","","",""])] : ["","","",""], initCat = ed ? ed.cat : state.cats[0].id;
+        const subOpts = cid => (state.cats.find(c => c.id === cid) || state.cats[0]).subs.map(s => `<option value="${s[0]}">${s[state.lang==="ar"?0:1]}</option>`).join("");
+        body.innerHTML = `<div class="box"><strong style="display:block;margin-bottom:8px;">${ed ? t().editProd : t().addProd}</strong><input class="field" id="pName" placeholder="${t().name}" value="${ed?ed.name:""}"><div class="row"><select class="field" id="pCat" style="flex:1;">${state.cats.map(c=>`<option value="${c.id}" ${c.id===initCat?"selected":""}>${c[state.lang]}</option>`).join("")}</select><select class="field" id="pSub" style="flex:1;">${subOpts(initCat)}</select></div><div class="row"><input class="field" id="pPrice" type="number" placeholder="${t().price}" value="${ed?ed.price:""}" style="flex:1;"><input class="field" id="pOldPrice" type="number" placeholder="${t().oldPrice}" value="${ed && ed.oldPrice ? ed.oldPrice : ""}" style="flex:1;"><input class="field" id="pStock" type="number" placeholder="${t().stock}" value="${ed?ed.stock:""}" style="width:95px;"></div><input class="field" id="pCond" placeholder="${t().condLabel}" value="${ed && ed.condition ? ed.condition : ""}"><div class="imgs-4">${[0,1,2,3].map(i=>`<label class="btn" style="cursor:pointer;">${t().imgN} ${i+1} ${draftImgs[i] ? "✓" : ""}<input type="file" accept="image/*" data-ni="${i}" hidden></label>`).join("")}</div><div class="row"><button class="btn-primary" id="saveP" type="button" style="flex:1;">${ed?t().update:t().save}</button>${ed ? `<button class="btn" id="cancelEdP" type="button">${t().cancel}</button>` : ""}</div></div>` + state.products.map(p => `<div class="box"><div class="row" style="justify-content:space-between;"><div><strong>${p.name}</strong><div class="muted">${Number(p.price).toLocaleString()} ${curr()} — ${t().stock}: ${p.stock} ${p.condition ? `— ${p.condition}` : ""}</div></div><div class="row"><button class="btn" data-ed="${p.id}">${t().edit}</button><button class="btn" data-del="${p.id}">${t().rm}</button></div></div></div>`).join("");
+        if (ed) body.querySelector("#pSub").value = ed.sub;
+        body.querySelector("#pCat").onchange = e => { body.querySelector("#pSub").innerHTML = subOpts(e.target.value); };
+        body.querySelectorAll("[data-ni]").forEach(inp => inp.onchange = async () => { if (inp.files?.[0]) { draftImgs[Number(inp.dataset.ni)] = await readFileAsDataUrl(inp.files[0]); inp.parentElement.childNodes[0].textContent = `${t().imgN} ${Number(inp.dataset.ni)+1} ✓ `; } });
+        body.querySelector("#cancelEdP")?.addEventListener("click", () => { editingPid = null; openAdmin(); });
+        body.querySelector("#saveP").onclick = async () => {
+          const name = body.querySelector("#pName").value.trim(); if (!name) return;
+          const item = { name, cat: body.querySelector("#pCat").value, sub: body.querySelector("#pSub").value, price: Number(body.querySelector("#pPrice").value) || 0, oldPrice: Number(body.querySelector("#pOldPrice").value) || 0, stock: Math.max(0, Number(body.querySelector("#pStock").value) || 0), condition: body.querySelector("#pCond").value.trim(), images: [...draftImgs] };
+          if (ed) { Object.assign(ed, item); editingPid = null; } else state.products.unshift({ id: "p_" + Date.now(), ...item });
+          save(); await syncFirestoreStore(); renderAll(); openAdmin(); showToast(t().savedOk);
+        };
+        body.querySelectorAll("[data-ed]").forEach(b => b.onclick = () => { editingPid = b.dataset.ed; openAdmin(); });
+        body.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { state.products = state.products.filter(x => x.id !== b.dataset.del); save(); await syncFirestoreStore(); renderAll(); openAdmin(); });
+      }
+
+      if (adminTab === "orders") {
+        body.innerHTML = state.orders.length ? state.orders.map((o, idx) => `<div class="box"><div class="row" style="justify-content:space-between;"><strong>${o.orderCode || o.id}</strong><span class="pill ${o.status==="sold"?"":o.status==="refunded"?"out":"warn"}">${t()[o.status]||o.status}</span></div><div class="muted">${o.at} — ${o.address?.name || ""} (${o.address?.phone || ""}) — ${o.total} ${curr()}</div>${o.status==="pending"?`<div class="row" style="margin-top:6px;"><button class="btn" data-confirm="${idx}">${t().confirmSale}</button><button class="btn" data-refund="${idx}">${t().refund}</button></div>`:""}</div>`).join("") : `<div class="muted">${t().ordersEmpty}</div>`;
+        body.querySelectorAll("[data-confirm]").forEach(b => b.onclick = () => { state.orders[Number(b.dataset.confirm)].status = "sold"; save(); openAdmin(); });
+        body.querySelectorAll("[data-refund]").forEach(b => b.onclick = () => { const o = state.orders[Number(b.dataset.refund)]; o.items?.forEach(i => { const p = state.products.find(x => x.id === i.pid); if (p) p.stock += i.qty; }); o.status = "refunded"; save(); renderAll(); openAdmin(); });
+      }
+
+      if (adminTab === "theme") {
+        body.innerHTML = `<div class="box"><div class="switch-row"><strong>${t().annTitle}</strong><label class="row"><input type="checkbox" id="annOn" ${state.announcement.enabled ? "checked" : ""}> ${t().showAnn}</label></div><input class="field" id="annAr" value="${state.announcement.ar || ""}"><input class="field" id="annEn" value="${state.announcement.en || ""}"><button class="btn-primary" id="saveAnn" type="button">${t().save}</button></div><div class="box"><div class="switch-row"><strong>${t().heroTitleSec}</strong><label class="row"><input type="checkbox" id="heroOn" ${state.hero.enabled ? "checked" : ""}> ${t().showHero}</label></div><input class="field" id="heroTitleAr" value="${state.hero.titleAr || ""}"><input class="field" id="heroSubAr" value="${state.hero.subAr || ""}"><div class="row" style="margin-bottom:8px;"><label class="btn" style="cursor:pointer;">${t().uploadHeroImg}<input type="file" id="heroImgInp" accept="image/*" hidden></label>${state.hero.image ? `<button class="btn" id="clearHeroImg" type="button">${t().clearHeroImg}</button>` : ""}</div><button class="btn-primary" id="saveHero" type="button">${t().save}</button></div><div class="box"><strong style="display:block;margin-bottom:8px;">${t().splashSec}</strong><div class="switch-row"><label class="row"><input type="checkbox" id="splashOn" ${state.splashEnabled !== false ? "checked" : ""}> ${t().showSplash}</label></div><div class="switch-row"><label class="row"><input type="checkbox" id="splashBlendOn" ${state.splashBlend !== false ? "checked" : ""}> ${t().blendSplash}</label></div><div class="row"><label class="btn" style="cursor:pointer;">${t().uploadGif}<input type="file" id="splashInp" accept="image/*" hidden></label><button class="btn" id="previewSplashBtn" type="button">${t().previewSplash}</button>${state.splashMedia !== DEFAULT_SPLASH_GIF ? `<button class="btn" id="clearSplashBtn" type="button">${t().clearGif}</button>` : ""}</div></div>`;
+        body.querySelector("#saveAnn").onclick = async () => { state.announcement.enabled = body.querySelector("#annOn").checked; state.announcement.ar = body.querySelector("#annAr").value.trim(); state.announcement.en = body.querySelector("#annEn").value.trim(); save(); await syncFirestoreStore(); renderAll(); showToast(t().savedOk); };
+        body.querySelector("#heroImgInp").onchange = async e => { if (e.target.files?.[0]) { state.hero.image = await readFileAsDataUrl(e.target.files[0]); save(); await syncFirestoreStore(); renderAll(); openAdmin(); } };
+        body.querySelector("#clearHeroImg")?.addEventListener("click", async () => { state.hero.image = ""; save(); await syncFirestoreStore(); renderAll(); openAdmin(); });
+        body.querySelector("#saveHero").onclick = async () => { state.hero.enabled = body.querySelector("#heroOn").checked; state.hero.titleAr = body.querySelector("#heroTitleAr").value.trim(); state.hero.subAr = body.querySelector("#heroSubAr").value.trim(); save(); await syncFirestoreStore(); renderAll(); showToast(t().savedOk); };
+        body.querySelector("#splashOn").onchange = e => { state.splashEnabled = e.target.checked; save(); };
+        body.querySelector("#splashBlendOn").onchange = e => { state.splashBlend = e.target.checked; save(); };
+        body.querySelector("#splashInp").onchange = async e => { if (e.target.files?.[0]) { state.splashMedia = await readFileAsDataUrl(e.target.files[0]); save(); openAdmin(); } };
+        body.querySelector("#clearSplashBtn")?.addEventListener("click", () => { state.splashMedia = DEFAULT_SPLASH_GIF; save(); openAdmin(); });
+        body.querySelector("#previewSplashBtn").onclick = () => { document.getElementById("adminOverlay").classList.remove("open"); showSplash(4200, true); };
+      }
+
+      if (adminTab === "store") {
+        body.innerHTML = `<div class="box"><strong style="display:block;margin-bottom:8px;">${t().shipSec}</strong><div class="opt-grid-2" style="margin-bottom:10px;"><button class="opt-btn ${state.shipping.mode==="recipient"?"active":""}" data-smode="recipient" type="button">${t().shipModeRecipient}</button><button class="opt-btn ${state.shipping.mode==="gov"?"active":""}" data-smode="gov" type="button">${t().shipModeGov}</button></div><div class="row">${EG_GOVS.map(g => `<input class="field" data-srate="${g.id}" type="number" placeholder="${g.ar}" value="${state.shipping.rates?.[g.id] ?? 0}" style="flex:1;min-width:110px;">`).join("")}</div><button class="btn-primary" id="saveShip" type="button">${t().save}</button></div><div class="box"><strong style="display:block;margin-bottom:8px;">${t().storeSettings}</strong><input class="field" id="sName" value="${state.store.name}"><div class="row"><input class="field" id="sWa" value="${state.store.whatsapp}" style="flex:1;"><input class="field" id="sEmail" value="${state.store.email}" style="flex:1;"></div><button class="btn-primary" id="saveStore" type="button">${t().save}</button></div><div class="box"><strong style="display:block;margin-bottom:8px;">${t().catsSec}</strong>${state.cats.map((c, idx) => `<div class="box" style="background:var(--bg);"><div class="row" style="margin-bottom:6px;"><input class="field" data-car="${idx}" value="${c.ar}" style="flex:1;margin:0;"><input class="field" data-cen="${idx}" value="${c.en}" style="flex:1;margin:0;"><button class="btn" data-cvis="${idx}" type="button">${c.visible !== false ? "👁 " + t().visibleLbl : "🚫 " + t().hiddenLbl}</button></div><div class="muted" style="margin-bottom:6px;">${c.subs.map(s => s[0]).join(" • ") || "—"}</div><div class="row"><input class="field" data-newsub="${idx}" placeholder="${t().addSubPlaceholder}" style="flex:1;margin:0;"><button class="btn" data-addsub="${idx}" type="button">+ ${t().addSubBtn}</button></div></div>`).join("")}<button class="btn-primary" id="saveCats" type="button">${t().save}</button></div>`;
+        body.querySelectorAll("[data-smode]").forEach(b => b.onclick = () => { state.shipping.mode = b.dataset.smode; save(); openAdmin(); });
+        body.querySelector("#saveShip").onclick = async () => { EG_GOVS.forEach(g => { state.shipping.rates[g.id] = Number(body.querySelector(`[data-srate="${g.id}"]`).value) || 0; }); save(); await syncFirestoreStore(); showToast(t().savedOk); };
+        body.querySelector("#saveStore").onclick = async () => { state.store.name = body.querySelector("#sName").value.trim() || "NETORA Store"; state.store.whatsapp = normalizeWaPhone(body.querySelector("#sWa").value); state.store.email = body.querySelector("#sEmail").value.trim() || DEFAULT_EMAIL; save(); await syncFirestoreStore(); renderAll(); showToast(t().savedOk); };
+        body.querySelectorAll("[data-cvis]").forEach(b => b.onclick = async () => { const idx = Number(b.dataset.cvis); state.cats[idx].visible = state.cats[idx].visible === false; save(); await syncFirestoreStore(); renderAll(); openAdmin(); });
+        body.querySelectorAll("[data-addsub]").forEach(b => b.onclick = async () => { const idx = Number(b.dataset.addsub); const val = body.querySelector(`[data-newsub="${idx}"]`).value.trim(); if (!val) return; state.cats[idx].subs.push([val, val]); save(); await syncFirestoreStore(); renderAll(); openAdmin(); });
+        body.querySelector("#saveCats").onclick = async () => { state.cats.forEach((c, idx) => { c.ar = body.querySelector(`[data-car="${idx}"]`).value.trim() || c.ar; c.en = body.querySelector(`[data-cen="${idx}"]`).value.trim() || c.en; }); save(); await syncFirestoreStore(); renderAll(); showToast(t().savedOk); };
+      }
+
+      if (adminTab === "backup") {
+        body.innerHTML = `<div class="box"><div class="row"><button class="btn" id="expBtn" type="button">${t().exportJson}</button><button class="btn" id="impBtn" type="button">${t().importJson}</button><button class="btn" id="rstBtn" type="button">${t().resetDef}</button></div><textarea id="jsonArea" rows="6" style="margin-top:8px;"></textarea></div>`;
+        body.querySelector("#jsonArea").value = JSON.stringify(state, null, 2);
+        body.querySelector("#expBtn").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" })); a.download = "netora-backup.json"; a.click(); };
+        body.querySelector("#impBtn").onclick = () => { try { const parsed = JSON.parse(body.querySelector("#jsonArea").value); if (parsed && Array.isArray(parsed.products) && Array.isArray(parsed.cats)) { state = { ...defaultState(), ...parsed }; save(); renderAll(); openAdmin(); showToast(t().savedOk); } } catch (_) {} };
+        body.querySelector("#rstBtn").onclick = () => { state = defaultState(); save(); renderAll(); openAdmin(); };
+      }
+      document.getElementById("adminOverlay").classList.add("open");
+    }
+
+    document.getElementById("splashScreen").onclick = hideSplash;
+    document.getElementById("menuBtn").onclick = () => { sidebarOpen = !sidebarOpen; syncSidebar(); };
+    document.getElementById("brandHome").onclick = () => { activeCat = null; activeSub = null; drawerCat = null; query = ""; document.getElementById("search").value = ""; renderAll(); };
+    document.getElementById("accountBtn").onclick = openAccount;
+    window.addEventListener("resize", syncSidebar);
+    document.getElementById("settingsBtn").onclick = () => {
+      const panel = document.getElementById("settingsPanel"), isDark = state.theme === "dark";
+      panel.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px;"><h3 style="margin:0;">⚙ ${t().storeSettings}</h3><button class="btn" id="closeS" type="button">✕</button></div><div class="opt-grid-2"><button class="opt-btn ${!isDark?"active":""}" data-mode="light">☀️ ${t().light}</button><button class="opt-btn ${isDark?"active":""}" data-mode="dark">🌙 ${t().dark}</button></div>`;
+      panel.querySelector("#closeS").onclick = () => document.getElementById("settingsOverlay").classList.remove("open");
+      panel.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { state.theme = b.dataset.mode; save(); applyTheme(); document.getElementById("settingsOverlay").classList.remove("open"); });
+      document.getElementById("settingsOverlay").classList.add("open");
+    };
+    document.getElementById("langBtn").onclick = () => { state.lang = state.lang === "ar" ? "en" : "ar"; save(); renderAll(); };
+    document.getElementById("cartBtn").onclick = () => { checkoutStep = 1; addrErr = ""; codDone = false; openCart(); };
+    document.getElementById("search").oninput = e => { query = e.target.value; renderAll(); };
+    document.getElementById("adminBtn").onclick = () => {
+      if (authed) return openAdmin();
+      document.getElementById("authTitle").textContent = t().auth; document.getElementById("passOk").textContent = t().ok; document.getElementById("passCancel").textContent = t().cancel;
+      document.getElementById("passInput").value = ""; document.getElementById("passErr").textContent = "";
+      document.getElementById("authOverlay").classList.add("open");
+    };
+    document.getElementById("passCancel").onclick = () => document.getElementById("authOverlay").classList.remove("open");
+    document.getElementById("authForm").onsubmit = e => { e.preventDefault(); if (document.getElementById("passInput").value === PASS) { authed = true; document.getElementById("authOverlay").classList.remove("open"); openAdmin(); } else document.getElementById("passErr").textContent = t().err; };
+    document.getElementById("zoomClose").onclick = () => document.getElementById("zoomOverlay").classList.remove("open");
+
+    if (fbReady && fbAuth) {
+      fbAuth.onAuthStateChanged(async u => {
+        currentUser = u || null;
+        if (currentUser) await loadUserOrders(currentUser.uid); else userOrders = [];
+        renderAll();
+      });
+    }
+
+    renderAll();
+    loadFirestoreStore();
+    showSplash(4200);
+  </script>
+</body>
+</html>

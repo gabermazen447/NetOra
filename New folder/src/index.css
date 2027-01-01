@@ -1,0 +1,176 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "IBM Plex Sans Arabic", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --netora-accent: #0284c7;
+  --netora-accent-hover: #0369a1;
+  --netora-accent-soft: rgba(2, 132, 199, 0.1);
+  --netora-accent-ink: #ffffff;
+  --netora-radius-card: 0.75rem;
+  --netora-radius-btn: 0.5rem;
+}
+
+html[data-accent="sky"] {
+  --netora-accent: #0284c7;
+  --netora-accent-hover: #0369a1;
+  --netora-accent-soft: rgba(2, 132, 199, 0.1);
+  --netora-accent-ink: #ffffff;
+}
+html[data-accent="indigo"] {
+  --netora-accent: #4f46e5;
+  --netora-accent-hover: #4338ca;
+  --netora-accent-soft: rgba(79, 70, 229, 0.1);
+  --netora-accent-ink: #ffffff;
+}
+html[data-accent="emerald"] {
+  --netora-accent: #059669;
+  --netora-accent-hover: #047857;
+  --netora-accent-soft: rgba(5, 150, 105, 0.1);
+  --netora-accent-ink: #ffffff;
+}
+html[data-accent="slate"] {
+  --netora-accent: #0f172a;
+  --netora-accent-hover: #1e293b;
+  --netora-accent-soft: rgba(15, 23, 42, 0.08);
+  --netora-accent-ink: #ffffff;
+}
+html.dark[data-accent="slate"] {
+  --netora-accent: #e2e8f0;
+  --netora-accent-hover: #ffffff;
+  --netora-accent-soft: rgba(226, 232, 240, 0.14);
+  --netora-accent-ink: #0f172a;
+}
+html[data-accent="amber"] {
+  --netora-accent: #d97706;
+  --netora-accent-hover: #b45309;
+  --netora-accent-soft: rgba(217, 119, 6, 0.12);
+  --netora-accent-ink: #ffffff;
+}
+
+html[data-radius="sharp"] {
+  --netora-radius-card: 0.25rem;
+  --netora-radius-btn: 0.25rem;
+}
+html[data-radius="balanced"] {
+  --netora-radius-card: 0.75rem;
+  --netora-radius-btn: 0.5rem;
+}
+html[data-radius="soft"] {
+  --netora-radius-card: 1.125rem;
+  --netora-radius-btn: 0.75rem;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 16.5px;
+    scroll-behavior: smooth;
+  }
+
+  @media (min-width: 768px) {
+    html {
+      font-size: 17px;
+    }
+  }
+
+  .dark body {
+    letter-spacing: 0.005em;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.accent-bg {
+  background-color: var(--netora-accent);
+  color: var(--netora-accent-ink);
+}
+.accent-bg:hover:not(:disabled) {
+  background-color: var(--netora-accent-hover);
+}
+.accent-text {
+  color: var(--netora-accent);
+}
+.accent-soft-bg {
+  background-color: var(--netora-accent-soft);
+  color: var(--netora-accent);
+}
+.accent-border {
+  border-color: var(--netora-accent);
+}
+.card-radius {
+  border-radius: var(--netora-radius-card);
+}
+.btn-radius {
+  border-radius: var(--netora-radius-btn);
+}
+
+/* Optional starfield splash animations */
+@keyframes netora-star-drift {
+  0% {
+    transform: translate3d(12%, -8%, 0);
+  }
+  100% {
+    transform: translate3d(-12%, 8%, 0);
+  }
+}
+
+@keyframes netora-twinkle {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes netora-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.splash-drift {
+  animation: netora-star-drift 20s linear infinite;
+}
+
+.splash-star {
+  animation: netora-twinkle 1.2s ease-in-out infinite alternate;
+}
+
+.animate-fade-up {
+  animation: netora-fade-up 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-drift,
+  .splash-star,
+  .animate-fade-up {
+    animation: none !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}
